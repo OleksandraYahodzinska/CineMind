@@ -5,12 +5,12 @@ export const mockMovies = [
     year: '2005 - 2020',
     type: 'TV series',
     rating: '8.4',
-    poster: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR4HIyTOgOSlkIsTWmd2HYtWzZzQJzyaF1asrtVmz2fCw&s=10', // Приблизний постер
+    poster: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR4HIyTOgOSlkIsTWmd2HYtWzZzQJzyaF1asrtVmz2fCw&s=10', 
     bgPoster: 'https://image.tmdb.org/t/p/w1280/nVRyd8hlg0ZgP906ChqZ8rYyZ8l.jpg',
     creator: 'Eric Kripke',
     genres: ['Dark fantasy', 'Monster hunt', 'Thriller', 'Horror'],
     synopsis: "Two brothers follow their father's footsteps as hunters, fighting evil supernatural beings of many kinds, including monsters, demons, and gods that roam the earth.",
-    status: 'plan_to_watch', // або 'plan_to_watch'
+    status: 'plan_to_watch',
     aiReflection: "Based on your notes, you deeply resonate with family sacrifice and the investigative dynamic between the brothers...",
     moments: [
       { id: 'm1', time: 'S3, Ep11 — 12:45', text: "He'd rather lose everything than leave his brother behind.", image: 'https://via.placeholder.com/300x170/31261E/fff?text=Scene+1' }

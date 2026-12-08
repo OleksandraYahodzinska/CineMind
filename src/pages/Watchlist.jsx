@@ -19,13 +19,11 @@ export default function Watchlist() {
   const [tabValue, setTabValue] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Стани для глобального пошуку TMDB
   const [tmdbResults, setTmdbResults] = useState([]);
   const [isSearchingTmdb, setIsSearchingTmdb] = useState(false);
   const [addingId, setAddingId] = useState(null);
   const [showTmdbDropdown, setShowTmdbDropdown] = useState(false);
 
-  // Стани для вкладки Recommended (пул рекомендацій + тимчасовий статус "In plan")
   const [recPool, setRecPool] = useState([]);
   const [justAddedIds, setJustAddedIds] = useState([]);
   const [isLoadingRecs, setIsLoadingRecs] = useState(false);
@@ -34,7 +32,6 @@ export default function Watchlist() {
 
   const planToWatch = movies.filter(m => m.status === 'plan_to_watch');
 
-  // Фільтруємо локальний список за пошуковим запитом
   const filteredMovies = planToWatch.filter(movie => {
     const q = searchQuery.trim().toLowerCase();
     const titleEn = movie.title?.toLowerCase() || '';
@@ -42,7 +39,6 @@ export default function Watchlist() {
     return titleEn.includes(q) || titleUa.includes(q);
   });
 
-  // Видимі рекомендації: показуємо ті, яких ще немає в списку, або які щойно додали (поки горить "In plan")
   const visibleRecs = recPool
     .filter((item) => {
       const inUserList = movies.some((m) => m.id === item.id);
@@ -67,7 +63,6 @@ export default function Watchlist() {
     setShowTmdbDropdown(false);
   };
 
-  // Автоматичний пошук у TMDB із затримкою 500 мс після вводу
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2) return;
@@ -88,7 +83,6 @@ export default function Watchlist() {
     return () => clearTimeout(timer);
   }, [searchQuery, lang]);
 
-  // Завантаження пулу рекомендацій на основі улюблених жанрів із Profile -> Preferences
   useEffect(() => {
     if (tabValue !== 1) return;
 
@@ -126,7 +120,6 @@ export default function Watchlist() {
     };
   }, [tabValue, lang]);
 
-  // Додавання фільму з глобального пошуку TMDB
   const handleAddFromSearch = async (item) => {
     setAddingId(item.id);
     try {
@@ -140,7 +133,6 @@ export default function Watchlist() {
     }
   };
 
-  // Додавання фільму з рекомендацій: показуємо "In plan" ~1.2 сек, потім прибираємо і підтягується новий
   const handleAddFromRec = async (item) => {
     setAddingId(item.id);
     try {
@@ -208,7 +200,6 @@ export default function Watchlist() {
         sx={{ mb: 3, '& .MuiOutlinedInput-root': { borderRadius: '16px', backgroundColor: '#1A1A1C' } }}
       />
 
-      {/* РЕЗУЛЬТАТИ ГЛОБАЛЬНОГО ПОШУКУ TMDB */}
       {showTmdbDropdown && searchQuery.trim().length >= 2 && (
         <Box sx={{ mb: 4 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
@@ -352,7 +343,6 @@ export default function Watchlist() {
         />
       </Tabs>
 
-      {/* ВКЛАДКА 1: PLAN TO WATCH */}
       {tabValue === 0 && (
         <Box
           sx={{
@@ -381,7 +371,6 @@ export default function Watchlist() {
               >
                 <FilmCard movie={localizedMovie} onToggle={() => toggleMovieStatus(movie.id)} />
 
-                {/* Кнопка видалення фільму з плану */}
                 <IconButton
                   size="small"
                   onClick={(e) => {
@@ -421,7 +410,6 @@ export default function Watchlist() {
         </Box>
       )}
 
-      {/* ВКЛАДКА 2: RECOMMENDED (ДИЗАЙН ЗА МАКЕТОМ + ЖАНРИ + ОПИС + АВТОЗАМІНА) */}
       {tabValue === 1 && (
         <Box
           sx={{
@@ -459,7 +447,6 @@ export default function Watchlist() {
                     opacity: isJustAdded ? 0.85 : 1,
                   }}
                 >
-                  {/* Горизонтальний кадр із рейтингом */}
                   <Box
                     sx={{
                       height: '185px',
@@ -494,7 +481,6 @@ export default function Watchlist() {
                     )}
                   </Box>
 
-                  {/* Назва, рік, жанри, опис і кнопка Add to plan to watch */}
                   <Box sx={{ p: 2, textAlign: 'center' }}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#fff', mb: 0.3 }}>
                       {item.title}
@@ -503,7 +489,6 @@ export default function Watchlist() {
                       {item.year} • {item.type === 'TV series' ? (lang === 'ua' ? 'Серіал' : 'TV series') : (lang === 'ua' ? 'Фільм' : 'Movie')}
                     </Typography>
 
-                    {/* Жанри */}
                     {item.genres?.length > 0 && (
                       <Box sx={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 0.7, mb: 1.5 }}>
                         {item.genres.map((genre) => (
@@ -524,7 +509,6 @@ export default function Watchlist() {
                       </Box>
                     )}
 
-                    {/* Короткий опис */}
                     {item.synopsis && (
                       <Typography
                         variant="body2"

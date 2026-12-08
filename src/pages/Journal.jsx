@@ -5,7 +5,6 @@ import JournalCard from '../components/JournalCard';
 export default function Journal() {
   const { movies, toggleMovieStatus, lang, t } = useOutletContext();
 
-  // Фільтруємо лише переглянуті та сортуємо так, щоб найновіші були зверху
   const watchedMovies = movies
     .filter(m => m.status === 'watched')
     .sort((a, b) => {

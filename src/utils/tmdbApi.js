@@ -4,7 +4,6 @@ const BACKDROP_BASE = 'https://image.tmdb.org/t/p/w780';
 
 const getApiKey = () => import.meta.env.VITE_TMDB_API_KEY?.trim();
 
-// Відповідність усіх 16 жанрів із Profile -> Preferences до ID жанрів у TMDB
 const MOVIE_GENRE_IDS = {
   Action: 28,
   Adventure: 12,
@@ -43,7 +42,6 @@ const TV_GENRE_IDS = {
   War: 10768,
 };
 
-// Словник назв жанрів за ID TMDB (для миттєвого відображення на картках рекомендацій)
 const GENRE_NAMES = {
   en: {
     28: 'Action',
@@ -98,7 +96,6 @@ const mapGenreIds = (ids = [], lang = 'en') => {
   return ids.map((id) => dict[id]).filter(Boolean).slice(0, 3);
 };
 
-// Пошук фільмів та серіалів за назвою
 export async function searchTMDB(query, lang = 'en') {
   const apiKey = getApiKey();
   if (!apiKey) throw new Error('Не знайдено VITE_TMDB_API_KEY у .env');
@@ -136,7 +133,6 @@ export async function searchTMDB(query, lang = 'en') {
     });
 }
 
-// Рекомендації фільмів і серіалів на основі улюблених жанрів користувача (повертає великий пул для заміни)
 export async function getTMDBRecommendations(favoriteGenres = ['Sci-Fi', 'Mystery'], lang = 'en') {
   const apiKey = getApiKey();
   if (!apiKey) throw new Error('Не знайдено VITE_TMDB_API_KEY у .env');
@@ -179,7 +175,6 @@ export async function getTMDBRecommendations(favoriteGenres = ['Sci-Fi', 'Myster
   const tvItems = (dataTv.results || []).slice(0, 15).map((i) => mapItem(i, 'tv'));
   const movieItems = (dataMovies.results || []).slice(0, 15).map((i) => mapItem(i, 'movie'));
 
-  // Чергуємо серіали та фільми (до 30 елементів у резерві)
   const combined = [];
   const maxLen = Math.max(tvItems.length, movieItems.length);
   for (let i = 0; i < maxLen; i++) {
@@ -190,7 +185,6 @@ export async function getTMDBRecommendations(favoriteGenres = ['Sci-Fi', 'Myster
   return combined;
 }
 
-// Завантаження повної інформації (жанри, автор/режисер, переклади) перед додаванням у список
 export async function getTMDBDetails(tmdbId, mediaType) {
   const apiKey = getApiKey();
   if (!apiKey) throw new Error('Не знайдено VITE_TMDB_API_KEY у .env');

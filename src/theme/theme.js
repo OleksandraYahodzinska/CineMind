@@ -4,17 +4,17 @@ export const theme = createTheme({
   palette: {
     mode: 'dark',
     primary: {
-      main: '#D53500', // Червоно-помаранчевий
+      main: '#D53500',
     },
     secondary: {
-      main: '#FF9774', // Світліший персиковий
+      main: '#FF9774',
     },
     background: {
       default: '#121212', 
       paper: '#1E1E1E',
     },
     custom: {
-      brownBg: '#31261E', // Коричневий для активної іконки у футері
+      brownBg: '#31261E',
     }
   },
   typography: {
@@ -30,9 +30,9 @@ export const theme = createTheme({
     MuiBottomNavigationAction: {
       styleOverrides: {
         root: {
-          color: '#888888', // Сірі неактивні іконки
+          color: '#888888',
           '&.Mui-selected': {
-            color: '#D53500 !important', // Примусово червоно-помаранчевий для активних
+            color: '#D53500 !important',
           },
         },
       },

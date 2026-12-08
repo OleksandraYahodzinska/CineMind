@@ -8,7 +8,6 @@ import CheckIcon from '@mui/icons-material/Check';
 export default function JournalCard({ movie, watchDate, onToggle }) {
   const navigate = useNavigate();
   
-  // Локальний стан для миттєвої анімації
   const [localWatched, setLocalWatched] = useState(movie.status === 'watched');
   const [isAnimating, setIsAnimating] = useState(false);
 

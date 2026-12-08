@@ -13,7 +13,6 @@ export default function Login() {
 
   const handleLogin = (e) => {
     e.preventDefault();
-    // Поки що просто перекидаємо на головну (Watchlist)
     navigate('/');
   };
 
@@ -30,7 +29,6 @@ export default function Login() {
       position: 'relative',
       p: 2
     }}>
-      {/* Темний оверлей з блюром */}
       <Box sx={{
         position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
         backgroundColor: 'rgba(10, 10, 10, 0.75)',
@@ -40,7 +38,7 @@ export default function Login() {
       <Paper elevation={0} sx={{ 
         position: 'relative', zIndex: 1,
         width: '100%', maxWidth: '400px',
-        backgroundColor: 'rgba(30, 30, 30, 0.6)', // Напівпрозорий темний фон картки
+        backgroundColor: 'rgba(30, 30, 30, 0.6)',
         backdropFilter: 'blur(20px)',
         borderRadius: '24px',
         border: '1px solid rgba(255, 255, 255, 0.1)',
@@ -91,7 +89,6 @@ export default function Login() {
         </Box>
       </Paper>
 
-      {/* Слоган внизу */}
       <Box sx={{ position: 'relative', zIndex: 1, mt: 6, textAlign: 'center' }}>
         <Typography variant="caption" sx={{ display: 'block', fontWeight: 700, letterSpacing: 1, color: '#ccc', mb: 0.5 }}>
           KEEP THE SCENE. FIND THE MEANING

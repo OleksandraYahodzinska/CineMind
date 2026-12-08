@@ -24,22 +24,18 @@ export default function MovieDetails() {
   const isWatched = movie.status === 'watched';
   const isSeries = movie.type === 'TV series';
 
-  // Локалізовані дані фільму (якщо в mockData додані поля з суфіксом Ua)
   const displayTitle = lang === 'ua' && movie.titleUa ? movie.titleUa : movie.title;
   const displayCreator = lang === 'ua' && movie.creatorUa ? movie.creatorUa : movie.creator;
   const displayGenres = lang === 'ua' && movie.genresUa ? movie.genresUa : movie.genres;
   const displaySynopsis = lang === 'ua' && movie.synopsisUa ? movie.synopsisUa : movie.synopsis;
 
-  // Стан для шторки та редагування
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [momentToEdit, setMomentToEdit] = useState(null);
 
-  // Стан для AI-рефлексії та озвучки
   const [reflection, setReflection] = useState(movie.aiReflection || '');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
-  // Зупиняємо озвучку при виході зі сторінки або зміні мови
   useEffect(() => {
     return () => {
       window.speechSynthesis?.cancel();
@@ -127,7 +123,6 @@ export default function MovieDetails() {
   return (
     <Box sx={{ pb: 10, width: '100%', position: 'relative' }}>
       
-      {/* Кнопка "Назад" */}
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
         <IconButton onClick={() => navigate(-1)} sx={{ color: '#D53500', p: 0, mr: 1 }}>
           <ArrowBackIosNewIcon sx={{ fontSize: 16 }} />
@@ -137,7 +132,6 @@ export default function MovieDetails() {
         </Typography>
       </Box>
 
-      {/* Верхній блок: Постер + Інфа */}
       <Box sx={{ display: 'flex', gap: 3, mb: 4 }}>
         <Box sx={{ 
           width: '140px', height: '210px', borderRadius: '16px', flexShrink: 0,
@@ -160,7 +154,6 @@ export default function MovieDetails() {
             <Typography variant="caption" sx={{ color: '#888' }}>TMDB</Typography>
           </Box>
 
-          {/* Перемикач Watched / Unwatched */}
           <Box 
             onClick={() => toggleMovieStatus(movie.id)}
             sx={{ 
@@ -195,7 +188,6 @@ export default function MovieDetails() {
         </Box>
       </Box>
 
-      {/* ДИНАМІЧНИЙ БЛОК */}
       {!isWatched ? (
         <Box>
           <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>
@@ -217,7 +209,6 @@ export default function MovieDetails() {
         </Box>
       ) : (
         <Box sx={{ position: 'relative' }}>
-          {/* Блок AI Reflection + Озвучка */}
           <Paper elevation={0} sx={{ backgroundColor: '#31261E', borderRadius: '16px', p: 3, mb: 4 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
               <AutoAwesomeIcon sx={{ color: '#D53500', fontSize: 20 }} />

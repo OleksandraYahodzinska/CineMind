@@ -39,7 +39,6 @@ export default function AIDetective() {
     }
 
     const recognition = new SpeechRecognition();
-    // uk-UA розпізнає і українську, і англійську мови одночасно незалежно від мови інтерфейсу
     recognition.lang = 'uk-UA';
     recognition.interimResults = false;
     recognition.continuous = false;

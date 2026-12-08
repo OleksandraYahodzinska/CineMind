@@ -8,18 +8,16 @@ import CheckIcon from '@mui/icons-material/Check';
 export default function FilmCard({ movie, onToggle }) {
   const navigate = useNavigate();
   
-  // Локальний стан для миттєвої анімації ДО видалення картки
   const [localWatched, setLocalWatched] = useState(movie.status === 'watched');
   const [isAnimating, setIsAnimating] = useState(false);
 
   const handleToggleClick = (e) => {
-    e.stopPropagation(); // Щоб не спрацював клік по самій картці (не переходило на сторінку фільму)
-    if (isAnimating) return; // Захист від подвійного швидкого кліку
+    e.stopPropagation(); 
+    if (isAnimating) return; 
 
     setIsAnimating(true);
-    setLocalWatched(!localWatched); // Запускаємо локальну анімацію повзунка
+    setLocalWatched(!localWatched); 
 
-    // Чекаємо 350 мілісекунд (поки закінчиться CSS-анімація), потім викликаємо глобальний перемикач
     setTimeout(() => {
       onToggle();
     }, 350); 
@@ -41,7 +39,7 @@ export default function FilmCard({ movie, onToggle }) {
         height: '100%', 
         width: '100%',
         minHeight: '260px',
-        opacity: isAnimating ? 0.8 : 1 // Легке згасання всієї картки під час переходу (додатковий ефект)
+        opacity: isAnimating ? 0.8 : 1 
       }}
     >
       <Box sx={{ width: '100%', paddingTop: '150%', position: 'relative', flexShrink: 0 }}>
@@ -70,7 +68,6 @@ export default function FilmCard({ movie, onToggle }) {
           <Typography variant="caption" sx={{ color: '#888', display: 'block', mb: 1 }}>{movie.year} • {movie.type}</Typography>
         </Box>
 
-        {/* ПЕРЕМИКАЧ (Використовуємо localWatched) */}
         <Box 
           onClick={handleToggleClick} 
           sx={{ 
@@ -107,7 +104,7 @@ export default function FilmCard({ movie, onToggle }) {
               position: 'absolute',
               left: '2px',
               transform: localWatched ? 'translateX(18px)' : 'translateX(0)', 
-              transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)' // Ті самі 0.3 сек анімації
+              transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)' 
             }}>
               {localWatched ? <CheckIcon sx={{ color: '#FF9774', fontSize: 14, fontWeight: 'bold' }} /> : <CloseIcon sx={{ color: '#FF9774', fontSize: 14, fontWeight: 'bold' }} />}
             </Box>

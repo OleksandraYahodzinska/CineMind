@@ -36,16 +36,14 @@ export default function Profile() {
   const navigate = useNavigate();
   const { movies, lang, t } = useOutletContext();
 
-  const [activeModal, setActiveModal] = useState(null); // 'settings' | 'preferences' | 'about' | null
+  const [activeModal, setActiveModal] = useState(null);
 
-  // Дані профілю (зберігаються в localStorage)
   const [profile, setProfile] = useState(() => {
     const saved = localStorage.getItem('cinemind_profile');
     return saved ? JSON.parse(saved) : { name: 'Alex', handle: '@alex_movie' };
   });
   const [draftProfile, setDraftProfile] = useState(profile);
 
-  // Уподобання (зберігаються в localStorage)
   const [prefs, setPrefs] = useState(() => {
     const saved = localStorage.getItem('cinemind_prefs');
     return saved
@@ -53,7 +51,6 @@ export default function Profile() {
       : { favoriteGenres: ['Sci-Fi', 'Mystery'], autoSpeak: false, hideSpoilers: true };
   });
 
-  // Реальна статистика з movies
   const watchedCount = movies.filter((m) => m.status === 'watched').length;
   const momentsCount = movies.reduce((acc, m) => acc + (m.moments ? m.moments.length : 0), 0);
   const reflectionsCount = movies.filter((m) => Boolean(m.aiReflection)).length;
@@ -106,7 +103,6 @@ export default function Profile() {
   return (
     <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', pt: 4 }}>
 
-      {/* Аватар та Інформація користувача */}
       <Avatar
         src="https://i.pravatar.cc/150?img=47"
         sx={{ width: 100, height: 100, mb: 2, border: '2px solid #333' }}
@@ -118,7 +114,6 @@ export default function Profile() {
         {profile.handle}
       </Typography>
 
-      {/* Блок Статистики */}
       <Paper elevation={0} sx={{
         width: '100%',
         display: 'flex',
@@ -142,7 +137,6 @@ export default function Profile() {
         </Box>
       </Paper>
 
-      {/* Список Меню */}
       <Paper elevation={0} sx={{
         width: '100%',
         backgroundColor: '#1E1E1E',
@@ -176,7 +170,6 @@ export default function Profile() {
         </List>
       </Paper>
 
-      {/* Кнопка Виходу */}
       <Button
         fullWidth
         variant="outlined"
@@ -196,7 +189,6 @@ export default function Profile() {
         {t.profile.logout}
       </Button>
 
-      {/* МОДАЛКА 1: SETTINGS */}
       <Dialog open={activeModal === 'settings'} onClose={() => setActiveModal(null)} PaperProps={{ sx: dialogPaperSx }}>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700 }}>
           {t.profile.settings}
@@ -236,7 +228,6 @@ export default function Profile() {
         </DialogActions>
       </Dialog>
 
-      {/* МОДАЛКА 2: PREFERENCES */}
       <Dialog open={activeModal === 'preferences'} onClose={() => setActiveModal(null)} PaperProps={{ sx: dialogPaperSx }}>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700 }}>
           {t.profile.preferences}
@@ -312,7 +303,6 @@ export default function Profile() {
         </DialogActions>
       </Dialog>
 
-      {/* МОДАЛКА 3: ABOUT */}
       <Dialog open={activeModal === 'about'} onClose={() => setActiveModal(null)} PaperProps={{ sx: dialogPaperSx }}>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700 }}>
           {t.profile.about}

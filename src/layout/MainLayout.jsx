@@ -27,7 +27,6 @@ export default function MainLayout() {
       return {
         ...movie,
         status: nextStatus,
-        // Записуємо реальну дату перегляду в момент натискання Watched
         watchedAt: nextStatus === 'watched' ? new Date().toISOString() : null,
       };
     }));
@@ -71,7 +70,6 @@ export default function MainLayout() {
     }));
   };
 
-  // РОЗУМНЕ ВИЗНАЧЕННЯ АКТИВНОЇ ВКЛАДКИ
   let currentTab = 0; 
   
   if (location.pathname.includes('/journal')) currentTab = 1;
@@ -136,7 +134,6 @@ export default function MainLayout() {
             margin: '0 auto' 
           }}>
             
-            {/* ПЕРЕМИКАЧ МОВ */}
             <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
               <Box sx={{ 
                 display: 'flex', 
