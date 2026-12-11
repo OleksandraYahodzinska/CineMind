@@ -1,52 +1,137 @@
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Box, AppBar, Toolbar, Typography, Avatar, 
-  BottomNavigation, BottomNavigationAction, Paper 
+  BottomNavigation, BottomNavigationAction, Paper, CircularProgress 
 } from '@mui/material';
 
 import MovieIcon from '@mui/icons-material/MovieCreationOutlined';
 import BookIcon from '@mui/icons-material/MenuBookOutlined';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import PersonIcon from '@mui/icons-material/Person'; 
-import { mockMovies } from '../mockData';
 import { translations } from '../translations';
+import { supabase } from '../utils/supabaseClient';
 
-export default function MainLayout() {
+const DEFAULT_PREFS = {
+  favoriteGenres: ['Sci-Fi', 'Mystery'],
+  autoSpeak: false,
+  hideSpoilers: true,
+};
+
+export default function MainLayout({ session }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const userId = session.user.id;
 
-  const [movies, setMovies] = useState(mockMovies);
+  const [movies, setMovies] = useState([]);
+  const [profile, setProfile] = useState({
+    name: session.user.user_metadata?.full_name || 'Movie Lover',
+    handle: '@cinemind_user',
+    avatar_url: '',
+  });
+  const [prefs, setPrefs] = useState(DEFAULT_PREFS);
+  const [loadingData, setLoadingData] = useState(true);
+
   const [lang, setLang] = useState('en');
   const t = translations[lang];
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadUserData = async () => {
+      setLoadingData(true);
+      try {
+        const [{ data: profileData }, { data: moviesData }] = await Promise.all([
+          supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+          supabase.from('user_movies').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
+        ]);
+
+        if (cancelled) return;
+
+        if (profileData) {
+          setProfile({
+            name: profileData.name || 'Movie Lover',
+            handle: profileData.handle || '@cinemind_user',
+            avatar_url: profileData.avatar_url || '',
+          });
+          const loadedPrefs = profileData.preferences || DEFAULT_PREFS;
+          setPrefs(loadedPrefs);
+          localStorage.setItem('cinemind_prefs', JSON.stringify(loadedPrefs));
+        }
+
+        if (moviesData) {
+          const formattedMovies = moviesData.map((row) => ({
+            ...row.movie_data,
+            id: row.movie_id,
+            status: row.status,
+            watchedAt: row.watched_at,
+            aiReflection: row.ai_reflection || '',
+            moments: row.moments || [],
+          }));
+          setMovies(formattedMovies);
+        }
+      } catch (err) {
+        console.error('Error loading user data from Supabase:', err);
+      } finally {
+        if (!cancelled) setLoadingData(false);
+      }
+    };
+
+    loadUserData();
+    return () => { cancelled = true; };
+  }, [userId]);
+
+  const syncMovieToDb = async (movie) => {
+    const { error } = await supabase.from('user_movies').upsert({
+      user_id: userId,
+      movie_id: movie.id,
+      status: movie.status,
+      watched_at: movie.watchedAt || null,
+      ai_reflection: movie.aiReflection || '',
+      movie_data: movie,
+      moments: movie.moments || [],
+    });
+    if (error) console.error('Supabase syncMovie error:', error);
+  };
 
   const toggleMovieStatus = (id) => {
     setMovies(prevMovies => prevMovies.map(movie => {
       if (movie.id !== id) return movie;
       const nextStatus = movie.status === 'watched' ? 'plan_to_watch' : 'watched';
-      return {
+      const updated = {
         ...movie,
         status: nextStatus,
         watchedAt: nextStatus === 'watched' ? new Date().toISOString() : null,
       };
+      syncMovieToDb(updated);
+      return updated;
     }));
   };
 
   const addMovie = (newMovie) => {
     setMovies(prev => {
       if (prev.some(m => m.id === newMovie.id)) return prev;
+      syncMovieToDb(newMovie);
       return [newMovie, ...prev];
     });
   };
 
-  const removeMovie = (id) => {
+  const removeMovie = async (id) => {
     setMovies(prev => prev.filter(m => m.id !== id));
+    const { error } = await supabase
+      .from('user_movies')
+      .delete()
+      .eq('user_id', userId)
+      .eq('movie_id', id);
+    if (error) console.error('Supabase deleteMovie error:', error);
   };
 
   const addMoment = (movieId, newMoment) => {
     setMovies(prev => prev.map(m => {
       if (m.id === movieId) {
-        return { ...m, moments: [...(m.moments || []), newMoment] };
+        const updated = { ...m, moments: [...(m.moments || []), newMoment] };
+        syncMovieToDb(updated);
+        return updated;
       }
       return m;
     }));
@@ -55,7 +140,12 @@ export default function MainLayout() {
   const editMoment = (movieId, updatedMoment) => {
     setMovies(prev => prev.map(m => {
       if (m.id === movieId) {
-        return { ...m, moments: m.moments.map(mom => mom.id === updatedMoment.id ? updatedMoment : mom) };
+        const updated = {
+          ...m,
+          moments: (m.moments || []).map(mom => mom.id === updatedMoment.id ? updatedMoment : mom),
+        };
+        syncMovieToDb(updated);
+        return updated;
       }
       return m;
     }));
@@ -64,10 +154,67 @@ export default function MainLayout() {
   const deleteMoment = (movieId, momentId) => {
     setMovies(prev => prev.map(m => {
       if (m.id === movieId) {
-        return { ...m, moments: m.moments.filter(mom => mom.id !== momentId) };
+        const updated = {
+          ...m,
+          moments: (m.moments || []).filter(mom => mom.id !== momentId),
+        };
+        syncMovieToDb(updated);
+        return updated;
       }
       return m;
     }));
+  };
+
+  const updateProfile = async (updatedFields) => {
+    const nextProfile = { ...profile, ...updatedFields };
+    setProfile(nextProfile);
+    const { error } = await supabase.from('profiles').upsert({
+      id: userId,
+      name: nextProfile.name,
+      handle: nextProfile.handle,
+      avatar_url: nextProfile.avatar_url,
+      preferences: prefs,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) console.error('Supabase updateProfile error:', error);
+  };
+
+  const updatePreferences = async (nextPrefs) => {
+    setPrefs(nextPrefs);
+    localStorage.setItem('cinemind_prefs', JSON.stringify(nextPrefs));
+    const { error } = await supabase.from('profiles').upsert({
+      id: userId,
+      name: profile.name,
+      handle: profile.handle,
+      avatar_url: profile.avatar_url,
+      preferences: nextPrefs,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) console.error('Supabase updatePreferences error:', error);
+  };
+
+  const uploadAvatar = async (file) => {
+    const fileExt = file.name.split('.').pop();
+    const filePath = `${userId}/avatar_${Date.now()}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('avatars')
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      console.error('Avatar upload error:', uploadError);
+      throw uploadError;
+    }
+
+    const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
+    const publicUrl = data.publicUrl;
+    await updateProfile({ avatar_url: publicUrl });
+    return publicUrl;
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    navigate('/login');
   };
 
   let currentTab = 0; 
@@ -190,16 +337,21 @@ export default function MainLayout() {
 
             <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
               <Avatar 
-                alt="Profile" 
-                src="https://i.pravatar.cc/150?img=47" 
+                alt={profile.name} 
+                src={profile.avatar_url || undefined}
                 sx={{ 
                   width: 34, 
                   height: 34, 
-                  cursor: 'pointer', 
+                  cursor: 'pointer',
+                  backgroundColor: '#D53500',
+                  fontSize: '0.9rem',
+                  fontWeight: 700,
                   '&:hover': { opacity: 0.8 } 
                 }} 
                 onClick={() => navigate('/profile')} 
-              />
+              >
+                {!profile.avatar_url && (profile.name?.[0]?.toUpperCase() || 'U')}
+              </Avatar>
             </Box>
             
           </Toolbar>
@@ -215,9 +367,31 @@ export default function MainLayout() {
           flexDirection: 'column',
           alignItems: 'center'
         }}>
-          <Box sx={{ width: '100%' }}> 
-            <Outlet context={{ movies, toggleMovieStatus, addMovie, removeMovie, addMoment, editMoment, deleteMoment, lang, t }} />
-          </Box>
+          {loadingData ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
+              <CircularProgress sx={{ color: '#D53500' }} />
+            </Box>
+          ) : (
+            <Box sx={{ width: '100%' }}> 
+              <Outlet context={{
+                movies,
+                toggleMovieStatus,
+                addMovie,
+                removeMovie,
+                addMoment,
+                editMoment,
+                deleteMoment,
+                profile,
+                prefs,
+                updateProfile,
+                updatePreferences,
+                uploadAvatar,
+                handleLogout,
+                lang,
+                t,
+              }} />
+            </Box>
+          )}
         </Box>
 
         <Paper sx={{ 

@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useState, useRef } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import {
   Box, Typography, Avatar, Paper, List, ListItem, ListItemButton,
   ListItemIcon, ListItemText, Divider, Button, Dialog, DialogTitle,
-  DialogContent, DialogActions, TextField, Switch, FormControlLabel, Chip, IconButton
+  DialogContent, DialogActions, TextField, Switch, FormControlLabel, Chip,
+  IconButton, CircularProgress
 } from '@mui/material';
 
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
@@ -12,6 +13,7 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 
 const ALL_GENRES = [
   { en: 'Action', ua: 'Бойовик' },
@@ -33,23 +35,22 @@ const ALL_GENRES = [
 ];
 
 export default function Profile() {
-  const navigate = useNavigate();
-  const { movies, lang, t } = useOutletContext();
+  const {
+    movies,
+    profile,
+    prefs,
+    updateProfile,
+    updatePreferences,
+    uploadAvatar,
+    handleLogout,
+    lang,
+    t,
+  } = useOutletContext();
 
+  const fileInputRef = useRef(null);
   const [activeModal, setActiveModal] = useState(null);
-
-  const [profile, setProfile] = useState(() => {
-    const saved = localStorage.getItem('cinemind_profile');
-    return saved ? JSON.parse(saved) : { name: 'Alex', handle: '@alex_movie' };
-  });
   const [draftProfile, setDraftProfile] = useState(profile);
-
-  const [prefs, setPrefs] = useState(() => {
-    const saved = localStorage.getItem('cinemind_prefs');
-    return saved
-      ? JSON.parse(saved)
-      : { favoriteGenres: ['Sci-Fi', 'Mystery'], autoSpeak: false, hideSpoilers: true };
-  });
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const watchedCount = movies.filter((m) => m.status === 'watched').length;
   const momentsCount = movies.reduce((acc, m) => acc + (m.moments ? m.moments.length : 0), 0);
@@ -60,35 +61,40 @@ export default function Profile() {
     setActiveModal('settings');
   };
 
-  const handleSaveSettings = () => {
-    const updated = {
-      name: draftProfile.name.trim() || 'Alex',
-      handle: draftProfile.handle.trim() || '@alex_movie',
-    };
-    setProfile(updated);
-    localStorage.setItem('cinemind_profile', JSON.stringify(updated));
+  const handleSaveSettings = async () => {
+    await updateProfile({
+      name: draftProfile.name.trim() || 'Movie Lover',
+      handle: draftProfile.handle.trim() || '@cinemind_user',
+    });
     setActiveModal(null);
   };
 
-  const handleToggleGenre = (genreEn) => {
-    const exists = prefs.favoriteGenres.includes(genreEn);
-    const updatedGenres = exists
-      ? prefs.favoriteGenres.filter((g) => g !== genreEn)
-      : [...prefs.favoriteGenres, genreEn];
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    const updatedPrefs = { ...prefs, favoriteGenres: updatedGenres };
-    setPrefs(updatedPrefs);
-    localStorage.setItem('cinemind_prefs', JSON.stringify(updatedPrefs));
+    setUploadingPhoto(true);
+    try {
+      await uploadAvatar(file);
+    } catch (err) {
+      console.error('Failed to upload avatar:', err);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleToggleGenre = (genreEn) => {
+    const currentGenres = prefs.favoriteGenres || [];
+    const exists = currentGenres.includes(genreEn);
+    const updatedGenres = exists
+      ? currentGenres.filter((g) => g !== genreEn)
+      : [...currentGenres, genreEn];
+
+    updatePreferences({ ...prefs, favoriteGenres: updatedGenres });
   };
 
   const handleTogglePref = (key) => {
-    const updatedPrefs = { ...prefs, [key]: !prefs[key] };
-    setPrefs(updatedPrefs);
-    localStorage.setItem('cinemind_prefs', JSON.stringify(updatedPrefs));
-  };
-
-  const handleLogout = () => {
-    navigate('/login');
+    updatePreferences({ ...prefs, [key]: !prefs[key] });
   };
 
   const dialogPaperSx = {
@@ -102,11 +108,53 @@ export default function Profile() {
 
   return (
     <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', pt: 4 }}>
-
-      <Avatar
-        src="https://i.pravatar.cc/150?img=47"
-        sx={{ width: 100, height: 100, mb: 2, border: '2px solid #333' }}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={handlePhotoChange}
       />
+
+      <Box sx={{ position: 'relative', mb: 2 }}>
+        <Avatar
+          src={profile.avatar_url || undefined}
+          sx={{
+            width: 100,
+            height: 100,
+            border: '2px solid #333',
+            backgroundColor: '#D53500',
+            fontSize: '2.2rem',
+            fontWeight: 700,
+          }}
+        >
+          {!profile.avatar_url && (profile.name?.[0]?.toUpperCase() || 'U')}
+        </Avatar>
+
+        <IconButton
+          onClick={() => fileInputRef.current?.click()}
+          disabled={uploadingPhoto}
+          title={lang === 'ua' ? 'Змінити фото' : 'Change photo'}
+          sx={{
+            position: 'absolute',
+            bottom: 0,
+            right: 0,
+            backgroundColor: '#D53500',
+            color: '#fff',
+            width: 34,
+            height: 34,
+            border: '2px solid #121212',
+            '&:hover': { backgroundColor: '#b52d00' },
+          }}
+        >
+          {uploadingPhoto ? (
+            <CircularProgress size={16} color="inherit" />
+          ) : (
+            <PhotoCameraIcon sx={{ fontSize: 17 }} />
+          )}
+        </IconButton>
+      </Box>
+
       <Typography variant="h5" sx={{ fontWeight: 700 }}>
         {profile.name}
       </Typography>
@@ -241,7 +289,7 @@ export default function Profile() {
           </Typography>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}>
             {ALL_GENRES.map((g) => {
-              const selected = prefs.favoriteGenres.includes(g.en);
+              const selected = (prefs.favoriteGenres || []).includes(g.en);
               return (
                 <Chip
                   key={g.en}
@@ -263,7 +311,7 @@ export default function Profile() {
           <FormControlLabel
             control={
               <Switch
-                checked={prefs.hideSpoilers}
+                checked={Boolean(prefs.hideSpoilers)}
                 onChange={() => handleTogglePref('hideSpoilers')}
                 sx={{
                   '& .MuiSwitch-switchBase.Mui-checked': { color: '#D53500' },
@@ -278,7 +326,7 @@ export default function Profile() {
           <FormControlLabel
             control={
               <Switch
-                checked={prefs.autoSpeak}
+                checked={Boolean(prefs.autoSpeak)}
                 onChange={() => handleTogglePref('autoSpeak')}
                 sx={{
                   '& .MuiSwitch-switchBase.Mui-checked': { color: '#D53500' },
@@ -320,14 +368,14 @@ export default function Profile() {
                 CineMind
               </Typography>
               <Typography variant="caption" sx={{ color: '#888' }}>
-                v1.0.0 • Powered by Gemini AI
+                v2.0.0 • Powered by Gemini AI & Supabase
               </Typography>
             </Box>
           </Box>
           <Typography variant="body2" sx={{ color: '#ccc', lineHeight: 1.6 }}>
             {lang === 'ua'
-              ? 'CineMind — твій особистий кінощоденник із підтримкою ШІ. Зберігай улюблені моменти, знаходь забуті сцени голосом через AI Детектив та отримуй персональні рефлексії на основі своїх нотаток.'
-              : 'CineMind is your personal AI-powered cinema journal. Save favorite moments, find forgotten episodes by voice with AI Detective, and get personal self-discovery reflections based on your notes.'}
+              ? 'CineMind — твій особистий кінощоденник із підтримкою ШІ та хмарною синхронізацією. Зберігай улюблені моменти, знаходь забуті сцени голосом через AI Детектив та отримуй персональні рефлексії на основі своїх нотаток.'
+              : 'CineMind is your personal AI-powered cinema journal with cloud sync. Save favorite moments, find forgotten episodes by voice with AI Detective, and get personal self-discovery reflections based on your notes.'}
           </Typography>
         </DialogContent>
         <DialogActions sx={{ p: 2.5, pt: 1 }}>

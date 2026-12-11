@@ -1,27 +1,57 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { 
-  Box, Typography, TextField, Button, InputAdornment, IconButton, Paper 
+import {
+  Box, Typography, TextField, Button, InputAdornment, IconButton, Paper, Alert, CircularProgress
 } from '@mui/material';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import MovieIcon from '@mui/icons-material/MovieCreationOutlined';
+import { supabase } from '../utils/supabaseClient';
 
 export default function Login() {
   const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    navigate('/');
+    setError('');
+
+    if (!email.trim() || !password) {
+      setError('Please enter your email and password.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (signInError) {
+        setError(signInError.message);
+        return;
+      }
+
+      navigate('/');
+    } catch (err) {
+      setError('Unexpected error. Please try again.');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <Box sx={{ 
-      minHeight: '100vh', 
-      display: 'flex', 
+    <Box sx={{
+      minHeight: '100vh',
+      display: 'flex',
       flexDirection: 'column',
-      justifyContent: 'center', 
+      justifyContent: 'center',
       alignItems: 'center',
       backgroundImage: 'url(/film-bg.jpg)',
       backgroundSize: 'cover',
@@ -35,7 +65,7 @@ export default function Login() {
         backdropFilter: 'blur(10px)', zIndex: 0
       }} />
 
-      <Paper elevation={0} sx={{ 
+      <Paper elevation={0} sx={{
         position: 'relative', zIndex: 1,
         width: '100%', maxWidth: '400px',
         backgroundColor: 'rgba(30, 30, 30, 0.6)',
@@ -44,28 +74,43 @@ export default function Login() {
         border: '1px solid rgba(255, 255, 255, 0.1)',
         p: 4, display: 'flex', flexDirection: 'column', alignItems: 'center'
       }}>
-        {/* Іконка та Логотип */}
         <Box sx={{ backgroundColor: 'primary.main', p: 1, borderRadius: '12px', mb: 1 }}>
           <MovieIcon sx={{ color: '#fff', fontSize: 28 }} />
         </Box>
         <Typography variant="subtitle1" sx={{ color: 'primary.main', fontWeight: 700, letterSpacing: 1, mb: 1 }}>
           CineMind
         </Typography>
-        
-        <Typography variant="h5" sx={{ fontWeight: 700, mb: 4 }}>
+
+        <Typography variant="h5" sx={{ fontWeight: 700, mb: 3 }}>
           Welcome Back
         </Typography>
 
+        {error && (
+          <Alert severity="error" sx={{ width: '100%', mb: 2, borderRadius: '12px' }}>
+            {error}
+          </Alert>
+        )}
+
         <Box component="form" onSubmit={handleLogin} sx={{ width: '100%' }}>
           <Typography variant="caption" sx={{ color: '#888', ml: 1 }}>Email</Typography>
-          <TextField 
-            fullWidth variant="outlined" placeholder="you@example.com"
+          <TextField
+            fullWidth
+            variant="outlined"
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             sx={{ mb: 2, '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#1A1A1C' } }}
           />
 
           <Typography variant="caption" sx={{ color: '#888', ml: 1 }}>Password</Typography>
-          <TextField 
-            fullWidth variant="outlined" type={showPassword ? 'text' : 'password'} placeholder="Enter your password"
+          <TextField
+            fullWidth
+            variant="outlined"
+            type={showPassword ? 'text' : 'password'}
+            placeholder="Enter your password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             InputProps={{
               endAdornment: (
                 <InputAdornment position="end">
@@ -78,9 +123,14 @@ export default function Login() {
             sx={{ mb: 4, '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: '#1A1A1C' } }}
           />
 
-          <Button type="submit" fullWidth variant="contained" 
-            sx={{ py: 1.5, borderRadius: '12px', fontWeight: 700, fontSize: '1rem', mb: 3 }}>
-            Log in
+          <Button
+            type="submit"
+            fullWidth
+            variant="contained"
+            disabled={loading}
+            sx={{ py: 1.5, borderRadius: '12px', fontWeight: 700, fontSize: '1rem', mb: 3 }}
+          >
+            {loading ? <CircularProgress size={24} color="inherit" /> : 'Log in'}
           </Button>
 
           <Typography variant="body2" align="center" sx={{ color: '#888' }}>
